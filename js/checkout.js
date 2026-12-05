@@ -61,11 +61,29 @@ function selectDelivery(method) {
   if (pickup) pickup.style.display = isPickup ? '' : 'none';
   // Postal code is optional: couriers deliver on street and city, and a field
   // most people have to look up is one more reason to stop.
-  ['co-address', 'co-city'].forEach(id => {
+  ['co-city', 'co-street', 'co-house'].forEach(id => {
     const inp = document.getElementById(id);
     if (inp) isPickup ? inp.removeAttribute('required') : inp.setAttribute('required', '');
   });
 }
+
+/* Browsers autofill the street field with the whole line ("הרצל 12"), and
+   people used to a single field type it that way too. When the house number
+   is still empty, move a trailing number out of the street into it. */
+(function splitStreetNumber() {
+  const street = document.getElementById('co-street');
+  const house  = document.getElementById('co-house');
+  if (!street || !house) return;
+  const split = () => {
+    if (house.value.trim()) return;
+    const m = street.value.trim().match(/^(.*\D)\s+(\d+\s*[א-ת]?)$/);
+    if (!m) return;
+    street.value = m[1].replace(/[\s,]+$/, '');
+    house.value  = m[2].replace(/\s+/g, '');
+  };
+  street.addEventListener('blur', split);
+  street.addEventListener('change', split);
+})();
 
 /* ── Coupon ───────────────────────────────────────────────────
    One coupon per order: `appliedCoupon` is a single object, so a second code
@@ -494,7 +512,8 @@ document.getElementById('checkout-to-payment-btn').addEventListener('click', asy
     phone:       f['co-phone'].value.trim(),
     delivery_method: method,
     delivery_fee:    fee,
-    address:     val('co-address'),
+    // One "street number" string, as the Address column and the courier expect.
+    address:     [val('co-street'), val('co-house')].filter(Boolean).join(' '),
     floor:       val('co-floor'),
     apartment:   val('co-apartment'),
     city:        val('co-city'),

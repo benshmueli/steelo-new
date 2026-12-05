@@ -310,15 +310,17 @@ MODALS = '''  <!-- CART -->
             <input type="hidden" id="co-delivery-method" name="co-delivery-method" value="ship">
             <div id="checkout-ship-fields">
               <p class="checkout-section-label" style="margin-top:1.5rem;">כתובת למשלוח</p>
+              <div class="checkout-field"><label for="co-city">עיר / יישוב *</label><input id="co-city" name="co-city" type="text" required class="form-input" placeholder="באר שבע" autocomplete="address-level2"></div>
               <div class="checkout-field-row">
-                <div class="checkout-field" style="flex:2;"><label for="co-address">רחוב ומספר *</label><input id="co-address" name="co-address" type="text" required class="form-input" placeholder="הרצל 12" autocomplete="address-line1"></div>
-                <div class="checkout-field" style="flex:1;"><label for="co-city">עיר *</label><input id="co-city" name="co-city" type="text" required class="form-input" placeholder="תל אביב" autocomplete="address-level2"></div>
+                <div class="checkout-field" style="flex:2;"><label for="co-street">רחוב *</label><input id="co-street" name="co-street" type="text" required class="form-input" placeholder="טשרניחובסקי" autocomplete="address-line1"></div>
+                <div class="checkout-field" style="flex:1;"><label for="co-house">מספר בית *</label><input id="co-house" name="co-house" type="text" required class="form-input" placeholder="6א"></div>
               </div>
               <div class="checkout-field-row">
-                <div class="checkout-field" style="flex:1;"><label for="co-floor">קומה</label><input id="co-floor" name="co-floor" type="text" class="form-input" placeholder="2"></div>
-                <div class="checkout-field" style="flex:1;"><label for="co-apartment">דירה</label><input id="co-apartment" name="co-apartment" type="text" class="form-input" placeholder="4"></div>
-                <div class="checkout-field" style="flex:1;"><label for="co-postal">מיקוד</label><input id="co-postal" name="co-postal" type="text" class="form-input" placeholder="6100000" autocomplete="postal-code"></div>
+                <div class="checkout-field" style="flex:1;"><label for="co-floor">קומה</label><input id="co-floor" name="co-floor" type="text" inputmode="numeric" class="form-input" placeholder="3"></div>
+                <div class="checkout-field" style="flex:1;"><label for="co-apartment">מספר דירה</label><input id="co-apartment" name="co-apartment" type="text" class="form-input" placeholder="12"></div>
+                <div class="checkout-field" style="flex:1;"><label for="co-postal">מיקוד</label><input id="co-postal" name="co-postal" type="text" inputmode="numeric" class="form-input" placeholder="8436710" autocomplete="postal-code"></div>
               </div>
+              <p class="checkout-address-hint">בית פרטי? אפשר להשאיר קומה ודירה ריקים. ביישוב בלי מספרי בתים, כתבו "-" במספר בית.</p>
               <input type="hidden" id="co-country" name="co-country" value="ישראל">
             </div>
             <div id="checkout-pickup-card" style="display:none;">
@@ -434,7 +436,7 @@ SCRIPTS = '''  <script src="/js/nav.js?v=1"></script>
   <script src="/js/cart.js?v=15"></script>
   <!-- jQuery required by Tranzila's embedded payment iframe (Apple Pay / Google Pay) -->
   <script src="/js/jquery.min.js?v=1"></script>
-  <script src="/js/checkout.js?v=22"></script>
+  <script src="/js/checkout.js?v=23"></script>
   <!-- Tranzila Apple Pay bridge (must load on the page that hosts the payment iframe) -->
   <script type="text/javascript" src="https://direct.tranzila.com/Tranzila_files/jquery.js"></script>
   <script>document.write('<script src="https://direct.tranzila.com/js/tranzilanapple_v3.js?v=' + Date.now() + '"><\\/script>');</script>
@@ -612,7 +614,7 @@ def product_page(p, stocked=None):
   <meta property="product:price:amount" content="{price}">
   <meta property="product:price:currency" content="ILS">
   {FONTS}
-  <link rel="stylesheet" href="/css/styles.css?v=27">
+  <link rel="stylesheet" href="/css/styles.css?v=28">
   <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>
   <script type="application/ld+json">{json.dumps(ld_crumbs, ensure_ascii=False)}</script>
   {META_PIXEL_TAG}
@@ -769,7 +771,7 @@ def content_page(slug, title, mdesc, h1, body_html, crumb, ld_extra=None):
   <meta property="og:url" content="{url}">
   <meta property="og:image" content="{SITE}/images/logo.png">
   {FONTS}
-  <link rel="stylesheet" href="/css/styles.css?v=27">
+  <link rel="stylesheet" href="/css/styles.css?v=28">
   <style>
 {CONTENT_CSS}
   </style>
