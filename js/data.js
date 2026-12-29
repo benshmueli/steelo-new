@@ -160,7 +160,7 @@ const PRODUCTS = [
     material: 'נירוסטה 304',
     description: 'שולחן סלון נירוסטה בעיצוב נקי ועוצמתי. מציג סילואט מודרני ונקי, עשוי נירוסטה 304 מוברשת בעובי 3.5 מ"מ. פריט בעל נוכחות דומיננטית המעניק לחלל המגורים מראה תעשייתי יוקרתי, על-זמני ומתוחכם.',
     images: [
-      '/images/products/RectangularLivingRoomS/1.webp',
+      '/images/products/RectangularLivingRoomS/5.webp',
       '/images/products/RectangularLivingRoomS/4.webp',
     ],
   },
@@ -205,7 +205,7 @@ const PRODUCTS = [
     material: 'נירוסטה 304',
     description: 'שולחן סלון נירוסטה בעיצוב נקי ועוצמתי. מציג סילואט מודרני ונקי, עשוי נירוסטה 304 מוברשת בעובי 3.5 מ"מ. פריט בעל נוכחות דומיננטית המעניק לחלל המגורים מראה תעשייתי יוקרתי, על-זמני ומתוחכם.',
     images: [
-      '/images/products/RectangularLivingRoomL/1.webp',
+      '/images/products/RectangularLivingRoomL/6.webp',
       '/images/products/RectangularLivingRoomL/4.webp',
       '/images/products/RectangularLivingRoomL/5.webp',
     ],
