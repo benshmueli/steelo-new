@@ -428,7 +428,7 @@ GTM_EXEMPT = {"admin.html", "payment-success.html", "payment-fail.html"}
 
 SCRIPTS = '''  <script src="/js/nav.js?v=1"></script>
   <script src="/js/i18n.js?v=5"></script>
-  <script src="/js/data.js?v=17"></script>
+  <script src="/js/data.js?v=18"></script>
   <!-- tracking before cart/checkout: they call into it on user actions -->
   <script src="/js/tracking.js?v=4"></script>
   <!-- first-party funnel analytics; independent of the Meta pixel above -->

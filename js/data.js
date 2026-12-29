@@ -28,8 +28,7 @@ const PRODUCTS = [
     description: 'שולחן Loop בעיצוב מינימליסטי וייחודי שמתאים לכל מקום בבית. בזכות המראה הנקי והמבריק שלו, הוא משדרג בקלות כל חלל ומשלב בין סטייל לפרקטיקה. רב-שימושי: מתאים כשולחן צד לסלון, שולחן קפה קטן או כשידת לילה מעוצבת ליד המיטה. עשוי נירוסטה איכותית עם ליטוש ידני למראה יוקרתי ועמידות לאורך זמן.',
     images: [
       '/images/products/LoopSideTable/1.webp',
-      '/images/products/LoopSideTable/2.webp',
-      '/images/products/LoopSideTable/3.webp',
+      '/images/products/LoopSideTable/4.webp',
     ],
   },
   {
@@ -60,6 +59,7 @@ const PRODUCTS = [
       '/images/products/C-Table/1.webp',
       '/images/products/C-Table/2.webp',
       '/images/products/C-Table/3.webp',
+      '/images/products/C-Table/4.webp',
     ],
   },
   {
@@ -74,8 +74,7 @@ const PRODUCTS = [
     images: [
       '/images/products/RippleStool/1.webp',
       '/images/products/RippleStool/2.webp',
-      '/images/products/RippleStool/3.webp',
-      '/images/products/RippleStool/4.webp',
+      '/images/products/RippleStool/5.webp',
     ],
   },
   {
@@ -135,7 +134,7 @@ const PRODUCTS = [
     images: [
       '/images/products/PLIE/1.webp',
       '/images/products/PLIE/2.webp',
-      '/images/products/PLIE/3.webp',
+      '/images/products/PLIE/4.webp',
     ],
   },
   {
@@ -161,9 +160,8 @@ const PRODUCTS = [
     material: 'נירוסטה 304',
     description: 'שולחן סלון נירוסטה בעיצוב נקי ועוצמתי. מציג סילואט מודרני ונקי, עשוי נירוסטה 304 מוברשת בעובי 3.5 מ"מ. פריט בעל נוכחות דומיננטית המעניק לחלל המגורים מראה תעשייתי יוקרתי, על-זמני ומתוחכם.',
     images: [
-      '/images/products/RectangularLivingRoomS/1.webp',
-      '/images/products/RectangularLivingRoomS/2.webp',
-      '/images/products/RectangularLivingRoomS/3.webp',
+      '/images/products/RectangularLivingRoomS/5.webp',
+      '/images/products/RectangularLivingRoomS/4.webp',
     ],
   },
   {
@@ -177,7 +175,8 @@ const PRODUCTS = [
     description: 'שדרגו את חלל העבודה או המגורים עם מעמד מגזינים בעיצוב תעשייתי גיאומטרי. המתקן, בצבע נירוסטה, מציע מבנה מתכת פתוח עם קימורים עדינים שיוצרים מראה קליל ואוורירי. עם תאים מרווחים המאפשרים שליפה נוחה, הוא הופך את ערימת הניירת לפריט דקורטיבי שפשוט אי אפשר להתעלם ממנו.',
     images: [
       '/images/products/MagazineRackCurves/1.webp',
-      '/images/products/MagazineRackCurves/2.webp',
+      '/images/products/MagazineRackCurves/4.webp',
+      '/images/products/MagazineRackCurves/3.webp',
     ],
   },
   {
@@ -206,9 +205,9 @@ const PRODUCTS = [
     material: 'נירוסטה 304',
     description: 'שולחן סלון נירוסטה בעיצוב נקי ועוצמתי. מציג סילואט מודרני ונקי, עשוי נירוסטה 304 מוברשת בעובי 3.5 מ"מ. פריט בעל נוכחות דומיננטית המעניק לחלל המגורים מראה תעשייתי יוקרתי, על-זמני ומתוחכם.',
     images: [
-      '/images/products/RectangularLivingRoomL/1.webp',
-      '/images/products/RectangularLivingRoomL/2.webp',
-      '/images/products/RectangularLivingRoomL/3.webp',
+      '/images/products/RectangularLivingRoomL/6.webp',
+      '/images/products/RectangularLivingRoomL/4.webp',
+      '/images/products/RectangularLivingRoomL/5.webp',
     ],
   },
   {
