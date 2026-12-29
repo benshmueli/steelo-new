@@ -1429,6 +1429,22 @@ def rewrite_home_marquee(html):
         html, count=1)
 
 
+_POPUP_SRC_RE = _re.compile(r'(src="js/popup\.js\?v=)[^"]*(")')
+
+
+def popup_js_version():
+    """A short hash of popup.js as it would be served right now."""
+    return hashlib.sha256(render_popup_js().encode('utf-8')).hexdigest()[:10]
+
+
+def rewrite_popup_version(html, version):
+    """Point the home page at popup.js by its contents. Cloudflare replaces the
+    no-cache header on that file with a four-hour browser cache, so under a fixed
+    ?v= a returning visitor kept the old popup long after it was changed or
+    switched off. The page itself is never cached, so a new hash is seen at once."""
+    return _POPUP_SRC_RE.sub(rf'\g<1>{version}\g<2>', html, count=1)
+
+
 # ── Generated product pages ───────────────────────────────────────────────────
 _PRODUCT_ROUTE = _re.compile(r'^/products/([A-Za-z0-9_-]+)/$')
 _page_cache: dict = {}     # pid, or '/' for the home page → (key, html)
@@ -2677,15 +2693,17 @@ class Handler(SimpleHTTPRequestHandler):
     def _serve_home(self):
         """index.html with the running strip filled in from the Popup page.
         Cached like the product pages, on the store revision and the file's
-        mtime, so a save in the panel shows on the very next load."""
+        mtime, so a save in the panel shows on the very next load. The popup's
+        version is in the key too: its end date passes without a save."""
         path   = os.path.join(BASE_DIR, 'index.html')
-        key    = ('/', store_rev(), os.path.getmtime(path))
+        popup  = popup_js_version()
+        key    = ('/', store_rev(), os.path.getmtime(path), popup)
         cached = _page_cache.get('/')
         if cached and cached[0] == key:
             html = cached[1]
         else:
             with open(path, encoding='utf-8') as f:
-                html = rewrite_home_marquee(f.read())
+                html = rewrite_popup_version(rewrite_home_marquee(f.read()), popup)
             _page_cache['/'] = (key, html)
         self._send_body(html.encode('utf-8'), 'text/html; charset=utf-8')
 
