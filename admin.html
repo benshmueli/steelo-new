@@ -960,7 +960,7 @@
     <div class="coupons-wrap">
       <h2>Coupons</h2>
       <p class="sub">
-        One coupon per order — codes never stack, and a coupon applies on top of whatever
+        One coupon per order — two codes never stack, and a coupon applies on top of whatever
         sale prices are already set. Pausing takes effect immediately, on the next checkout.<br>
         Send a personal code as a link and the customer never has to type it:
         <code>steelo-design.com/?coupon=CODE</code>
@@ -972,8 +972,9 @@
         <p class="hint" style="font-size:0.7rem;line-height:1.7;margin:0 0 1.25rem;">
           Every second side table, and every second stool, gets this percentage off — the cheaper
           item of each pair. Side tables pair with side tables and stools with stools. The cart
-          offers the second item as soon as the first goes in. A coupon <strong>replaces</strong>
-          the deal only when it saves the customer more; they never stack.
+          offers the second item as soon as the first goes in. A coupon marked
+          &ldquo;Combines with sale prices and the pair deal&rdquo; comes off on top of it. Any other coupon
+          <strong>replaces</strong> the deal, and only when it saves the customer more.
         </p>
         <div class="coupon-form-grid">
           <div class="form-group">
@@ -1066,12 +1067,14 @@
           <div class="form-group wide" id="c-stackable-group">
             <label class="checkbox-label">
               <input id="c-stackable" type="checkbox">
-              <span>Combines with sale prices</span>
+              <span>Combines with sale prices and the pair deal</span>
             </label>
             <span class="hint">
               Leave unchecked for ללא כפל מבצעים — the coupon <strong>replaces</strong> any running
               sale. During a 10% sale, a 25% coupon then gives the customer 25% off the list price,
-              not 32.5%. Tick it to have the coupon stack on top of the sale instead.
+              not 32.5%. Tick it to have the coupon stack on top of the sale instead, and on top of the
+              pair deal: 20% off the second item, then the coupon off what remains. (A
+              &ldquo;second item&rdquo; coupon never adds to the pair deal.)
             </span>
           </div>
           <div class="form-group wide">

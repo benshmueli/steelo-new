@@ -153,7 +153,7 @@ function renderCoupon() {
     // displayDiscount, so the chip and the summary row never disagree — for a
     // sale-replacing coupon the two figures differ.
     document.getElementById('coupon-chip-amount').innerHTML =
-      appliedCoupon.free_shipping ? 'משלוח חינם' : '−' + fmt(appliedCoupon.displayDiscount);
+      appliedCoupon.free_shipping ? 'משלוח חינם' : '−' + fmt(appliedCoupon.displayDiscount - appliedCoupon.pairDiscount);
   } else {
     chip.style.display   = 'none';
     toggle.style.display = '';
@@ -191,6 +191,9 @@ async function applyCoupon(code, opts) {
       code:          data.code,
       discount:      data.discount,
       free_shipping: data.free_shipping,
+      // The share of `discount` that is the pair deal. Non-zero only for a coupon
+      // that combines with it, and then the summary shows the two on two rows.
+      pairDiscount:  data.pair_discount || 0,
       // What the summary renders. Differs from `discount` only for a coupon
       // that replaces a sale rather than stacking with it: the rows in
       // listPriceIds are then priced at the ticket price, so a 25% code shows
@@ -281,21 +284,22 @@ function showCheckoutStep(n) {
 
 /* ── What comes off the items ─────────────────────────────────
    The applied coupon's figures from the server, or — with no coupon — the pair
-   deal, which cart.js prices the same way the server does. Never both: the
-   server only accepts a coupon that saves more than the deal. `subtotal` and
-   `discount` are what the summary shows; `charge` pairs with the cart's sale
+   deal, which cart.js prices the same way the server does. `pair` is the part of
+   `discount` the deal accounts for: all of it without a coupon, some of it with
+   a coupon that combines, none with one that took the deal's place. `subtotal`
+   and `discount` are what the summary shows; `charge` pairs with the cart's sale
    prices for the total sent to /payment/init. */
 function orderDiscount() {
   const items = cart.reduce((s, i) => s + i.price * i.quantity, 0);
   if (appliedCoupon && appliedCoupon.free_shipping) {
-    return { subtotal: items, discount: 0, charge: 0, label: '' };
+    return { subtotal: items, discount: 0, pair: 0, charge: 0, label: '' };
   }
   if (appliedCoupon) {
     return { subtotal: appliedCoupon.displaySubtotal, discount: appliedCoupon.displayDiscount,
-             charge: appliedCoupon.discount, label: `הנחה (${appliedCoupon.code})` };
+             pair: appliedCoupon.pairDiscount, charge: appliedCoupon.discount, label: `הנחה (${appliedCoupon.code})` };
   }
   const pair = pairDiscount(cart);
-  return { subtotal: items, discount: pair, charge: pair, label: 'מבצע זוג' };
+  return { subtotal: items, discount: pair, pair, charge: pair, label: '' };
 }
 
 /* ── Order summary (step 2) ───────────────────────────────── */
@@ -327,7 +331,7 @@ function buildOrderSummary() {
   // The server's figures win whenever a coupon is applied — it is the only side
   // that knows the stacking rule, and the total shown has to be the total
   // charged. Falls back to the cart's own arithmetic when there is no coupon.
-  const { subtotal: itemsTotal, discount, label } = orderDiscount();
+  const { subtotal: itemsTotal, discount, pair, label } = orderDiscount();
 
   const sumRow = (label, value, cls) => {
     const row = document.createElement('div');
@@ -341,12 +345,14 @@ function buildOrderSummary() {
   const notes = [];
   if (discount) {
     sumRow('ביניים', fmt(itemsTotal));
-    sumRow(label, '−' + fmt(discount), 'is-discount');
-    if (!appliedCoupon) {
+    if (pair)            sumRow('מבצע זוג', '−' + fmt(pair), 'is-discount');
+    if (discount > pair) sumRow(label, '−' + fmt(discount - pair), 'is-discount');
+    if (pair) {
       // Without this a shopper expecting 20% off both tables reads the smaller
       // figure as a mistake — the same reason the second_item coupon says it.
       notes.push(`${pairDeal().percent}% הנחה על כל פריט שני (הזול מבין כל זוג)`);
-    } else {
+    }
+    if (appliedCoupon) {
       // Explains why these rows are dearer than the sale prices on the product
       // page — the coupon took the sale's place rather than adding to it.
       if (appliedCoupon.scopeNote) notes.push(appliedCoupon.scopeNote);
@@ -355,7 +361,7 @@ function buildOrderSummary() {
   }
   // The drawer showed the pair saving; a coupon that beat it has taken its place,
   // and saying so stops the saving looking like it went missing.
-  if (appliedCoupon && pairDiscount(cart) > 0) notes.push('הקופון מחליף את מבצע הזוג (ללא כפל מבצעים)');
+  if (appliedCoupon && !pair && pairDiscount(cart) > 0) notes.push('הקופון מחליף את מבצע הזוג (ללא כפל מבצעים)');
   notes.forEach(text => {
     const note = document.createElement('p');
     note.className = 'coupon-stack-note';
