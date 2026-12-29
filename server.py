@@ -725,10 +725,12 @@ def append_order_to_sheet(service, order, tab='orders'):
         'איסוף עצמי' if order.get('delivery_method') == 'pickup' else 'משלוח',
         order.get('delivery_fee', 0),
         # The pair deal shares the coupon columns rather than getting its own:
-        # Status is addressed as column N, so nothing may go in before it, and an
-        # order carries a coupon or the deal, never both.
-        order.get('coupon_code', '') or ('מבצע זוג' if order.get('pair_discount') else ''),
-        order.get('coupon_discount', 0) or order.get('pair_discount', 0),
+        # Status is addressed as column N, so nothing may go in before it. An
+        # order with a coupon that combines with the deal names both, and the
+        # amount is everything that came off the items.
+        ' + '.join(filter(None, [order.get('coupon_code', ''),
+                                 'מבצע זוג' if order.get('pair_discount') else ''])),
+        (order.get('coupon_discount', 0) or 0) + (order.get('pair_discount', 0) or 0),
         order.get('payment_ref', ''),
     ]
     try:
@@ -1674,10 +1676,11 @@ def price_order(order, coupon_code=None):
 
     code = (coupon_code or '').strip().upper()
     # `subtotal` is the sale-price basis, and `coupon_discount` + `pair_discount`
-    # the real reduction (at most one of them is non-zero) — build_purchase_data()
-    # divides by them to spread it across invoice lines, so their meaning must
-    # not drift. The display_* pair is what the summary screen shows, and it only
-    # differs for a non-stacking coupon, which prices against the ticket price.
+    # the real reduction — build_purchase_data() divides by their sum to spread it
+    # across invoice lines, so their meaning must not drift. Both are non-zero
+    # only for a coupon that combines with the pair deal. The display_* pair is
+    # what the summary screen shows, and it only differs for a non-stacking
+    # coupon, which prices against the ticket price.
     result = {
         'lines': lines, 'subtotal': subtotal, 'delivery_fee': delivery,
         'coupon': '', 'coupon_discount': 0, 'coupon_label': '',
@@ -1689,38 +1692,46 @@ def price_order(order, coupon_code=None):
     if not code:
         return result
 
+    # A coupon marked as combining is measured from what the pair
+    # deal leaves to pay, the same way it is measured from a sale price: 20% off
+    # the second item, then 10% off what remains.
+    coupon   = find_coupon(code) or {}
+    combines = bool(pair) and coupon_combines_with_pair(coupon)
     ok, discount, free_shipping, message, list_ids = evaluate_coupon(
-        code, lines, subtotal, delivery, order,
+        code, pair_adjusted_lines(lines) if combines else lines,
+        subtotal, delivery, order, pair if combines else 0,
     )
     if not ok:
         result['coupon_error'] = message
         return result
 
-    # The pair deal and a coupon never stack, for the same reason two coupons
-    # cannot: one discount per order. A code takes the deal's place only when it
-    # saves more, and one that doesn't is turned away with the message a code
-    # gets when it loses to a sale — the shopper keeps the better of the two.
-    if pair and (delivery if free_shipping else discount) <= pair:
-        result['coupon_error'] = _MSG['worse']
-        return result
+    # Any other coupon and the pair deal never stack, for the same reason two
+    # coupons cannot: one discount per order. A code takes the deal's place only
+    # when it saves more, and one that doesn't is turned away with the message a
+    # code gets when it loses to a sale — the shopper keeps the better of the two.
+    if not combines:
+        if pair and (delivery if free_shipping else discount) <= pair:
+            result['coupon_error'] = _MSG['worse']
+            return result
+        pair = 0
 
-    result['pair_discount']   = 0
+    result['pair_discount']   = pair
     result['coupon']          = code
     result['coupon_discount'] = discount
-    result['scope_note']      = coupon_scope_note(find_coupon(code) or {})
+    result['scope_note']      = coupon_scope_note(coupon)
     result['coupon_label']    = message
     result['free_shipping']   = free_shipping
     result['list_price_ids']  = list_ids
     result['delivery_fee']    = 0 if free_shipping else delivery
-    result['total']           = max(subtotal - discount, 0) + result['delivery_fee']
+    result['total']           = max(subtotal - pair - discount, 0) + result['delivery_fee']
 
     # Re-express the same reduction against whatever the rows will be priced at,
     # so the summary always reconciles:
-    #   display_subtotal − display_discount == subtotal − coupon_discount
+    #   display_subtotal − display_discount == subtotal − pair_discount − coupon_discount
     display_subtotal = sum((l['list_unit'] if l['id'] in list_ids else l['unit']) * l['qty']
                            for l in lines)
     result['display_subtotal'] = display_subtotal
-    result['display_discount'] = display_subtotal - (subtotal - discount)
+    result['display_discount'] = display_subtotal - (subtotal - pair - discount)
     return result
 
 
@@ -1903,6 +1914,44 @@ def pair_deal_discount(lines, cfg=None):
         total += sum((unit * pct + 50) // 100
                      for unit, _ in _every_second_unit(in_group))
     return total
+
+
+def coupon_combines_with_pair(coupon):
+    """Whether this coupon comes on top of the pair deal instead of replacing it.
+
+    Only one the owner explicitly marked as combining in the admin panel: a coupon
+    saved before that flag existed stacks with sales by default, but must not
+    start stacking with the deal on its own. 'second_item' is the pair deal's own
+    mechanic with a code, so the two together would discount the same unit twice.
+    Free shipping has no such flag in the panel and keeps replacing the deal."""
+    return (coupon.get('stackable') is True
+            and coupon.get('type', 'percent') in ('percent', 'fixed', 'tiered'))
+
+
+def pair_adjusted_lines(lines, cfg=None):
+    """The cart with the pair deal already taken off the units it discounts.
+
+    A row can hold both full-price and discounted units, so it is split in two.
+    The result adds up to subtotal − pair_deal_discount() exactly, and lets a
+    coupon limited to some products count only their share of the deal."""
+    cfg = cfg or pair_deal_config()
+    if not cfg.get('enabled'):
+        return lines
+    pct = int(cfg.get('percent') or 0)
+    off = {}
+    for group in PAIR_DEAL_GROUPS:
+        units = [(l['unit'], l['list_unit'], i) for i, l in enumerate(lines)
+                 if (l['category'] or '').lower() in group for _ in range(l['qty'])]
+        for _, _, i in sorted(units, reverse=True)[1::2]:
+            off[i] = off.get(i, 0) + 1
+    out = []
+    for i, l in enumerate(lines):
+        n = off.get(i, 0)
+        if l['qty'] > n:
+            out.append({**l, 'qty': l['qty'] - n})
+        if n:
+            out.append({**l, 'qty': n, 'unit': l['unit'] - (l['unit'] * pct + 50) // 100})
+    return out
 
 
 # ── Coupons ───────────────────────────────────────────────────────────────────
@@ -2111,12 +2160,16 @@ def coupon_status(coupon):
     return 'active'
 
 
-def evaluate_coupon(code, lines, subtotal, delivery, order):
+def evaluate_coupon(code, lines, subtotal, delivery, order, pair=0):
     """Validate a coupon against this cart and customer.
 
     Returns (ok, discount_amount, free_shipping, message, list_price_ids). On failure the
     message is the reason to show the shopper; on success it is the label for
     the summary row.
+
+    `pair` is what the pair deal already took off `lines`, for a coupon that
+    combines with it. `subtotal` stays before the deal either way, so the deal
+    cannot push a cart below a coupon's minimum order.
     """
     coupon = find_coupon(code)
     if not coupon:
@@ -2232,8 +2285,8 @@ def evaluate_coupon(code, lines, subtotal, delivery, order):
         return False, 0, False, _MSG['worse'], []
 
     # Never eats into shipping, and never leaves a total Tranzila cannot charge.
-    discount = max(0, min(discount, subtotal))
-    if subtotal - discount + delivery < 1:
+    discount = max(0, min(discount, subtotal - pair))
+    if subtotal - pair - discount + delivery < 1:
         return False, 0, False, _MSG['zero'], []
 
     # Which rows the summary should price at the ticket rate — empty when the
@@ -2715,7 +2768,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(200, {
                 'ok':            True,
                 'code':          pricing['coupon'],
-                'discount':      pricing['coupon_discount'],
+                # Everything off the items; pair_discount is the part of it that
+                # is the pair deal, non-zero only when the coupon combines.
+                'discount':      pricing['coupon_discount'] + pricing['pair_discount'],
+                'pair_discount': pricing['pair_discount'],
                 'free_shipping': pricing['free_shipping'],
                 'subtotal':      pricing['subtotal'],
                 'delivery_fee':  pricing['delivery_fee'],
